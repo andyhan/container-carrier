@@ -40,9 +40,6 @@ on:
           - 'linux/arm64'
           - 'linux/amd64,linux/arm64'
         default: ''
-
-env:      
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   
 jobs:
   mirror:
@@ -168,36 +165,32 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Set up skopeo environment
-        uses: warjiang/setup-skopeo@main
-        if: ${{ github.event.inputs.IMAGE_NAME == '' || github.event.inputs.IMAGE_NAME == matrix.name }}
-        with:
-          version: latest
-
-      - name: Fix skopeo PATH and permissions
-        if: ${{ github.event.inputs.IMAGE_NAME == '' || github.event.inputs.IMAGE_NAME == matrix.name }}
-        run: |
-          install -D -m 755 ./skopeo "$HOME/.local/skopeo-bin/skopeo"
-          echo "$HOME/.local/skopeo-bin" >> "$GITHUB_PATH"
-          echo 'unqualified-search-registries = ["docker.io"]' | sudo tee /etc/containers/registries.conf
-
       - name: 'Skopeo copy images to My Gitea'
         if: ${{ github.event.inputs.IMAGE_NAME == '' || github.event.inputs.IMAGE_NAME == matrix.name }}
         run: |
+          # Define a wrapper function that auto-mounts host Docker login credentials with unchanged call syntax downstream.
+          skopeo() {
+            docker run --rm \
+              -v "${HOME}/.docker/config.json:/tmp/auth.json:ro" \
+              -e REGISTRY_AUTH_FILE=/tmp/auth.json \
+              ghcr.io/podman-container-tools-community/skopeo:v1 "$@"
+          }
+          
           skopeo --version
           
           # Check the value of MULTI_ARCH
-          ARCH_VAL="${{ github.event.inputs.MULTI_ARCH || matrix.multi-arch || 'system' }}"
+          MULTI_ARCH_VAL="${{ github.event.inputs.MULTI_ARCH || matrix.multi-arch || 'system' }}"
           
           # Determine whether to append additional parameters
           EXTRA_ARGS=""
-          if [ "$ARCH_VAL" != "all" ] && [ "$ARCH_VAL" != "system" ]; then
+          if [ "$MULTI_ARCH_VAL" != "all" ] && [ "$MULTI_ARCH_VAL" != "system" ]; then
             EXTRA_ARGS="--strip-removed-platforms --remove-list-signatures"
           fi
-                    
+          
           for tag in $(cat ./images/${{ matrix.name }}); do
-            echo "${{ matrix.dest-image || matrix.image }}:$tag" / "$ARCH_VAL"
-            skopeo copy --multi-arch "$ARCH_VAL" $EXTRA_ARGS \
+            echo "${{ matrix.dest-image || matrix.image }}:$tag" / "$MULTI_ARCH_VAL"
+            skopeo copy --multi-arch "$MULTI_ARCH_VAL" $EXTRA_ARGS \
               docker://${{ matrix.repo }}/${{ matrix.image }}:$tag \
               docker://${{ secrets.GITEA_SERVER }}/${{ secrets.GITEA_REPOSITORY }}/${{ matrix.dest-image || matrix.image }}:$tag
           done
+          

@@ -65,16 +65,16 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Set up skopeo environment
-        uses: balena-io-experimental/setup-skopeo-action@main
-        with:
-          version: latest
-
+          
       - name: 'Skopeo copy images to Target Container '
         run: |
-          # Compatible with the latest Podman configuration
-          echo 'unqualified-search-registries = ["docker.io"]' | sudo tee /etc/containers/registries.conf
+          # Define a wrapper function that auto-mounts host Docker login credentials with unchanged call syntax downstream.
+          skopeo() {
+            docker run --rm \
+              -v "${HOME}/.docker/config.json:/tmp/auth.json:ro" \
+              -e REGISTRY_AUTH_FILE=/tmp/auth.json \
+              ghcr.io/podman-container-tools-community/skopeo:v1 "$@"
+          }
           
           skopeo --version
           
