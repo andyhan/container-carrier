@@ -17,6 +17,8 @@ on:
           - 'node'
           - 'nginx'
           - 'dotnet-sdk'
+          - 'trivy-db'
+          - 'trivy-java-db'
           - 'plugin-docker-buildx'
           - 'plugin-dockle'
           - 'plugin-extend-env'
@@ -28,6 +30,7 @@ on:
           - 'plugin-woodpecker-rsync'
           - 'plugin-drone-rsync'
           - 'plugin-golangci-lint'
+          - 'plugin-release'
         default: ''
       MULTI_ARCH:
         description: 'Control what is copied if source-image refers to a multi-architecture image.'
@@ -81,6 +84,16 @@ jobs:
             repo: mcr.microsoft.com
             image: dotnet/sdk
             dest-image: dotnet/sdk
+            multi-arch: system
+          - name: trivy-db
+            repo: ghcr.io
+            image: aquasecurity/trivy-db
+            dest-image: trivy-db
+            multi-arch: system
+          - name: trivy-java-db
+            repo: ghcr.io
+            image: aquasecurity/trivy-java-db
+            dest-image: trivy-java-db
             multi-arch: system
           - name: plugin-docker-buildx
             repo: codeberg.org
@@ -136,6 +149,11 @@ jobs:
             repo: docker.io
             image: golangci/golangci-lint
             dest-image: woodpecker-plugins/plugin-golangci-lint
+            multi-arch: system
+          - name: plugin-release
+            repo: docker.io
+            image: woodpeckerci/plugin-release
+            dest-image: woodpecker-plugins/plugin-release
             multi-arch: system
     steps:
       - uses: actions/checkout@v7
