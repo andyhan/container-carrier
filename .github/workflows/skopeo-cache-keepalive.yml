@@ -1,0 +1,58 @@
+name: skopeo-cache-keepalive
+
+# Refresh the cache for the latest Skopeo version every three days.
+
+on:
+  schedule:
+    - cron: '0 22 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  skopeo-cache-keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Query the latest Skopeo release version from GitHub
+        env:
+          GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          latest_tag="$(curl -fsSL \
+            -H "Authorization: Bearer ${GH_API_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/podman-container-tools/skopeo/releases/latest \
+            | jq -r '.tag_name // empty')"
+          if [ -z "${latest_tag}" ]; then
+            echo "::error::Failed to query latest Skopeo release tag from GitHub."
+            exit 1
+          fi
+          echo "Latest Skopeo release on GitHub: ${latest_tag}"
+          echo "SKOPEO_LATEST_RELEASE_TAG=${latest_tag}" >> "$GITHUB_ENV"
+
+      - name: Cache Skopeo binary
+        id: cache-skopeo
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/bin/skopeo
+          key: skopeo-go-${{ runner.os }}-${{ runner.arch }}-${{ env.SKOPEO_LATEST_RELEASE_TAG }}-v1
+
+      - name: Set up stable Go
+        if: steps.cache-skopeo.outputs.cache-hit != 'true'
+        uses: actions/setup-go@v7
+        with:
+          go-version: 'stable'
+          check-latest: true
+          cache: false
+
+      - name: Install Skopeo via go install
+        if: steps.cache-skopeo.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          go version
+          mkdir -p "${HOME}/.local/bin"
+          CGO_ENABLED=0 GOBIN="${HOME}/.local/bin" go install \
+            -trimpath \
+            -tags "containers_image_openpgp containers_image_ostree_stub exclude_graphdriver_btrfs exclude_graphdriver_devicemapper btrfs_noversion" \
+            "go.podman.io/skopeo/cmd/skopeo@${SKOPEO_LATEST_RELEASE_TAG}"
