@@ -100,6 +100,11 @@ jobs:
             image: aquasecurity/trivy-java-db
             dest-image: trivy-java-db
             multi-arch: system
+          - name: trivy-checks
+            repo: ghcr.io
+            image: aquasecurity/trivy-checks
+            dest-image: trivy-checks
+            multi-arch: system
           - name: plugin-docker-buildx
             repo: codeberg.org
             image: woodpecker-plugins/docker-buildx
