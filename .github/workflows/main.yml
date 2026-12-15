@@ -17,6 +17,7 @@ on:
           - 'node'
           - 'nginx'
           - 'dotnet-sdk'
+          - 'dotnet-aspnet'
           - 'trivy-db'
           - 'trivy-java-db'
           - 'plugin-docker-buildx'
@@ -83,7 +84,12 @@ jobs:
             repo: mcr.microsoft.com
             image: dotnet/sdk
             dest-image: dotnet/sdk
-            multi-arch: system
+            multi-arch: 'linux/amd64,linux/arm64'
+          - name: dotnet-aspnet
+            repo: mcr.microsoft.com
+            image: dotnet/aspnet
+            dest-image: dotnet/aspnet
+            multi-arch: 'linux/amd64,linux/arm64'
           - name: trivy-db
             repo: ghcr.io
             image: aquasecurity/trivy-db
