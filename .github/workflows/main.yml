@@ -16,6 +16,7 @@ on:
           - 'golang'
           - 'node'
           - 'nginx'
+          - 'python'
           - 'dotnet-sdk'
           - 'dotnet-aspnet'
           - 'trivy-db'
@@ -79,6 +80,10 @@ jobs:
           - name: nginx
             repo: docker.io
             image: nginx
+            multi-arch: 'linux/amd64,linux/arm64'
+          - name: python
+            repo: docker.io
+            image: python
             multi-arch: 'linux/amd64,linux/arm64'
           - name: dotnet-sdk
             repo: mcr.microsoft.com
