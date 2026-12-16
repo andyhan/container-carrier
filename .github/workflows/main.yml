@@ -16,7 +16,9 @@ on:
           - 'golang'
           - 'node'
           - 'nginx'
+          - 'python'
           - 'dotnet-sdk'
+          - 'dotnet-aspnet'
           - 'trivy-db'
           - 'trivy-java-db'
           - 'plugin-docker-buildx'
@@ -79,11 +81,20 @@ jobs:
             repo: docker.io
             image: nginx
             multi-arch: 'linux/amd64,linux/arm64'
+          - name: python
+            repo: docker.io
+            image: python
+            multi-arch: 'linux/amd64,linux/arm64'
           - name: dotnet-sdk
             repo: mcr.microsoft.com
             image: dotnet/sdk
             dest-image: dotnet/sdk
-            multi-arch: system
+            multi-arch: 'linux/amd64,linux/arm64'
+          - name: dotnet-aspnet
+            repo: mcr.microsoft.com
+            image: dotnet/aspnet
+            dest-image: dotnet/aspnet
+            multi-arch: 'linux/amd64,linux/arm64'
           - name: trivy-db
             repo: ghcr.io
             image: aquasecurity/trivy-db
@@ -93,6 +104,11 @@ jobs:
             repo: ghcr.io
             image: aquasecurity/trivy-java-db
             dest-image: trivy-java-db
+            multi-arch: system
+          - name: trivy-checks
+            repo: ghcr.io
+            image: aquasecurity/trivy-checks
+            dest-image: trivy-checks
             multi-arch: system
           - name: plugin-docker-buildx
             repo: codeberg.org
